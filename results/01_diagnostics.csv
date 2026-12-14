@@ -1,0 +1,14 @@
+,value
+n_returns,236.0
+mean_pct,0.014017502987311754
+std_pct,0.17630459121318529
+skewness,0.41805154789466314
+excess_kurtosis,9.254653825186649
+ljung_box_returns_lag5_p,0.4288628346069472
+ljung_box_returns_lag10_p,0.02073638042786251
+ljung_box_standardized_returns_lag5_p,0.2230396631272077
+ljung_box_standardized_returns_lag10_p,0.09132777766447157
+ljung_box_squared_returns_lag5_p,5.4830878509489296e-15
+ljung_box_squared_returns_lag10_p,1.2985786890791133e-15
+arch_lm_lag5_p,1.747263831496469e-12
+jarque_bera_p,4.2015505426529146e-185
