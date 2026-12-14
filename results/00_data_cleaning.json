@@ -1,0 +1,11 @@
+{
+  "rows_in_file": 249,
+  "holidays_dropped": 12,
+  "trading_days": 237,
+  "source": "investing",
+  "returns": 236,
+  "n_test": 100,
+  "first_date": "2025-01-02",
+  "last_date": "2025-12-12",
+  "test_start": "2025-07-24"
+}

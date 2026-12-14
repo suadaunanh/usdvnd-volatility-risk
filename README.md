@@ -44,6 +44,32 @@ Conformal with EWMA scaling gives the narrowest 80% interval but under-covers. I
 
 Full tables: [results/](results/).
 
+## Robustness check: 2022-2026, 500 test days
+
+One year is short, so I re-ran everything on a longer series: daily closes from 2022-01-04 to 2026-12-14 (1,229 trading days), with the **last 500 days** (from 2024-12-09) as the rolling test window. At 99%, VaR now expects 5 exceedances instead of 1, so the backtests have real power.
+
+This series comes from a different source (fxconverter, close only, no high/low) and needed more cleaning, all logged in [00_data_cleaning.json](results/robustness_2022_2026/00_data_cleaning.json):
+
+- Start in 2022: in 2019-2021, ~40% of days show an unchanged price (stale quotes) vs ~5% in the Investing.com data.
+- Drop 114 weekend rows and 56 Vietnamese public holidays (`holidays` package).
+- Drop 5 single-day bad prices: moves of 0.7% or more that fully reverse the next day (e.g. 2024-05-14: -4.0% then +4.0%). Only the bad price is removed, so real moves that persist are kept.
+
+| | 2025, 100 test days | 2022-2026, 500 test days |
+|---|---|---|
+| ARIMA vs naive price forecast | no better (DM p = 0.82) | no better, slightly worse (DM p = 0.08) |
+| Volatility models vs constant (QLIKE) | all better, p < 0.001 | GARCH better, p < 0.001; EWMA not significant (p = 0.09) |
+| GARCH vs EWMA (QLIKE) | no difference (p = 0.20-0.49) | **GARCH better** (p = 0.005 normal, 0.012 Student-t) |
+| GARCH α + β | ≈ 1.00 | 0.98 (normal), ≈ 1.00 (Student-t) |
+| Student-t degrees of freedom | 3.4 | 2.9 |
+| Models passing all VaR backtests (95% and 99%, long and short) | EWMA, GARCH-t | **GARCH-t only** |
+| 95% interval: GARCH-t vs constant | 113 vs 204 VND, 97% coverage | 161 vs 198 VND (19% narrower), 94.6% coverage |
+
+What holds and what changes:
+
+- **Holds**: the rate is not forecastable (ARIMA never beats naive); volatility is (QLIKE strongly favours GARCH over constant variance); Student-t GARCH gives the most reliable VaR.
+- **Changes**: with 5 years of data, GARCH has enough information to beat EWMA, which is consistent with the explanation that the 1-year sample was too short for it. EWMA fails at 99% (12 exceedances vs 5 expected on the long side): normal tails are too thin. Historical simulation gets the rate right but its exceedances cluster (Christoffersen p = 0.003), the textbook weakness of a fixed window. The interval gains are smaller (19% narrower rather than 45%), because the 2025 test window happened to be calmer than the year it was calibrated on.
+- Under MSE no model beats constant variance significantly over 500 days. MSE on r² is dominated by a few large days, which is why QLIKE is the main loss.
+
 ## Methods
 
 - **Cleaning**: drop days with high = low (market closed, price repeated). Keeping them adds fake zero returns and understates volatility.
@@ -55,27 +81,29 @@ Full tables: [results/](results/).
 
 ## Limitations
 
-- One year of data. Backtests at 99% are weak and GARCH has little data to learn from.
+- The main sample is one year. The robustness check uses five years, but from a close-only source that needed spike and holiday cleaning.
 - USD/VND is a managed rate (SBV central rate with a ±5% band); no macro or policy variables are used.
 - Results on raw-return autocorrelation depend on the lag chosen (Ljung-Box lag 10 p = 0.02), which is why the claim about direction rests on the out-of-sample price test.
 
-Next steps: multi-year data, range-based volatility (Parkinson, using high/low), SBV central rate and interest-rate differentials as inputs.
+Next steps: a clean multi-year series with high/low, range-based volatility (Parkinson, using high/low), SBV central rate and interest-rate differentials as inputs.
 
 ## Run it
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python run_all.py      # about 10 seconds, writes results/
+.venv/bin/python run_all.py      # main result, about 10 seconds, writes results/
+.venv/bin/python run_all.py --source fxconverter --n-test 500 \
+    --out results/robustness_2022_2026   # robustness check, about 20 seconds
 .venv/bin/python -m pytest tests
 ```
 
 ## Layout
 
 ```
-data/raw/            Investing.com exports
+data/raw/            Investing.com exports (2025) and fxconverter closes (2018-2026)
 src/usdvnd/
-  data.py            load, clean, log returns
+  data.py            load, clean (holidays, weekends, bad ticks), log returns
   diagnostics.py     Ljung-Box, ARCH-LM, Jarque-Bera
   price.py           rolling naive / drift / ARIMA price forecasts
   volatility.py      EWMA, GARCH, rolling variance forecasts

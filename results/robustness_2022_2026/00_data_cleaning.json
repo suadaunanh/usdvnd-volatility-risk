@@ -1,0 +1,20 @@
+{
+  "rows_in_file": 2449,
+  "rows_from_start": 1404,
+  "weekend_rows_dropped": 114,
+  "holidays_dropped": 56,
+  "spike_dates_dropped": [
+    "2023-12-25",
+    "2024-05-14",
+    "2024-12-25",
+    "2025-10-31",
+    "2026-12-04"
+  ],
+  "trading_days": 1229,
+  "source": "fxconverter",
+  "returns": 1228,
+  "n_test": 500,
+  "first_date": "2022-01-04",
+  "last_date": "2026-12-14",
+  "test_start": "2024-12-09"
+}
